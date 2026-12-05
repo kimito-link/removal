@@ -1,0 +1,29 @@
+{
+  "$comment": "今動いていて、消えたら困る機能の一覧（正本: https://github.com/kimito-link/web-ios-android/blob/main/docs/ai-rules/11_NO_REGRESSION.md）。修正のたびに check-features-alive.mjs が全部そろっているか確かめる。新しい機能を作ったらここに足す。消すときは外して PR 本文に「消してよい: 機能名（理由）」を書く。",
+  "features": [
+    {
+      "name": "サービス紹介のページ（Google評判 総合コンサルパック）",
+      "anchors": [{ "file": "index.html", "contains": "<title>Googleの評判、まるごとお任せ｜評判改善・集客 総合コンサルパック</title>" }],
+      "smoke": [{ "path": "/", "contains": "評判改善・集客 総合コンサルパック" }]
+    },
+    {
+      "name": "料金の案内",
+      "anchors": [{ "file": "index.html", "contains": "id=\"pricing\"" }]
+    },
+    {
+      "name": "お問い合わせフォーム",
+      "anchors": [
+        { "file": "index.html", "contains": "<form id=\"contactForm\"" },
+        { "file": "index.html", "contains": "getElementById('contactForm')" }
+      ]
+    },
+    {
+      "name": "タップだけで口コミを作るツール",
+      "anchors": [
+        { "file": "review-tool.html", "contains": "<title>口コミ作成サポート｜タップだけで完成</title>" },
+        { "file": "review-tool.html", "contains": "id=\"copyBtn\"" }
+      ],
+      "smoke": [{ "path": "/review-tool", "contains": "口コミ作成サポート" }]
+    }
+  ]
+}
