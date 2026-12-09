@@ -58,11 +58,11 @@
       ]
     },
     {
-      "name": "お寿司屋さん向け 多言語の口コミ作成ツール（鮨門 京都店）",
+      "name": "お寿司屋さん向け 多言語の口コミ下書きツール（見本: すしだもん）",
       "anchors": [
         {
           "file": "review-tool-sushi.html",
-          "contains": "const LANGS = ["
+          "contains": "const STEPS = ["
         },
         {
           "file": "review-tool-sushi.html",
@@ -72,7 +72,7 @@
       "smoke": [
         {
           "path": "/review-tool-sushi",
-          "contains": "鮨門 京都店"
+          "contains": "お寿司屋さん"
         }
       ]
     }
