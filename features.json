@@ -3,27 +3,78 @@
   "features": [
     {
       "name": "サービス紹介のページ（Google評判 総合コンサルパック）",
-      "anchors": [{ "file": "index.html", "contains": "<title>Googleの評判、まるごとお任せ｜評判改善・集客 総合コンサルパック</title>" }],
-      "smoke": [{ "path": "/", "contains": "評判改善・集客 総合コンサルパック" }]
+      "anchors": [
+        {
+          "file": "index.html",
+          "contains": "<title>Googleの評判、まるごとお任せ｜評判改善・集客 総合コンサルパック</title>"
+        }
+      ],
+      "smoke": [
+        {
+          "path": "/",
+          "contains": "評判改善・集客 総合コンサルパック"
+        }
+      ]
     },
     {
       "name": "料金の案内",
-      "anchors": [{ "file": "index.html", "contains": "id=\"pricing\"" }]
+      "anchors": [
+        {
+          "file": "index.html",
+          "contains": "id=\"pricing\""
+        }
+      ]
     },
     {
       "name": "お問い合わせフォーム",
       "anchors": [
-        { "file": "index.html", "contains": "<form id=\"contactForm\"" },
-        { "file": "index.html", "contains": "getElementById('contactForm')" }
+        {
+          "file": "index.html",
+          "contains": "<form id=\"contactForm\""
+        },
+        {
+          "file": "index.html",
+          "contains": "getElementById('contactForm')"
+        }
       ]
     },
     {
       "name": "タップだけで口コミを作るツール",
       "anchors": [
-        { "file": "review-tool.html", "contains": "<title>口コミ作成サポート｜タップだけで完成</title>" },
-        { "file": "review-tool.html", "contains": "id=\"copyBtn\"" }
+        {
+          "file": "review-tool.html",
+          "contains": "<title>口コミ作成サポート｜タップだけで完成</title>"
+        },
+        {
+          "file": "review-tool.html",
+          "contains": "id=\"copyBtn\""
+        }
       ],
-      "smoke": [{ "path": "/review-tool", "contains": "口コミ作成サポート" }]
+      "smoke": [
+        {
+          "path": "/review-tool",
+          "contains": "口コミ作成サポート"
+        }
+      ]
+    },
+    {
+      "name": "お寿司屋さん向け 多言語の口コミ作成ツール（鮨門 京都店）",
+      "anchors": [
+        {
+          "file": "review-tool-sushi.html",
+          "contains": "const LANGS = ["
+        },
+        {
+          "file": "review-tool-sushi.html",
+          "contains": "id=\"copyBtn\""
+        }
+      ],
+      "smoke": [
+        {
+          "path": "/review-tool-sushi",
+          "contains": "鮨門 京都店"
+        }
+      ]
     }
   ]
 }
