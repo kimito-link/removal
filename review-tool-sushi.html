@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>口コミ作成サポート｜鮨門 京都店（Sushi Review）</title>
-<meta name="description" content="タップだけで口コミが完成。日本語・English・中文・한국어に対応したお寿司屋さん向けの口コミ作成サポート。" />
+<title>口コミ作成サポート｜お寿司屋さん（多言語）</title>
+<meta name="description" content="選んだ内容から口コミの下書きをつくり、ご自身の言葉で仕上げて投稿。日本語・English・中文・한국어に対応したお寿司屋さん向けの見本。" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://removal-seven.vercel.app/review-tool-sushi" />
-<meta property="og:title" content="口コミ作成サポート｜鮨門 京都店（Sushi Review）" />
-<meta property="og:description" content="タップだけで口コミが完成。日本語・English・中文・한국어に対応。" />
+<meta property="og:title" content="口コミ作成サポート｜お寿司屋さん（多言語）" />
+<meta property="og:description" content="選んだ内容から口コミの下書きをつくる見本。日本語・English・中文・한국어に対応。" />
 <meta property="og:image" content="https://removal-seven.vercel.app/og-image.jpg" />
 <meta name="twitter:card" content="summary_large_image" />
 <style>
@@ -83,7 +83,7 @@
   }
 
   /* done */
-  .done-check { font-size: 48px; margin-bottom: 10px; }
+  .done-check { font-size: 40px; font-weight: 800; margin-bottom: 10px; }
   .done-title { font-size: 22px; font-weight: 800; color: #2A1F17; margin-bottom: 6px; }
   .done-sub { font-size: 13px; color: #A89580; }
   .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; justify-content: center; }
@@ -99,7 +99,19 @@
   .langs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 28px; }
   .lang { padding: 8px 14px; border-radius: 99px; border: 2px solid #E8DCCB; background: #fff; font-size: 14px; font-weight: 700; color: #2A1F17; cursor: pointer; font-family: inherit; }
   .lang.is-on { color: #fff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 24px; }
+  .chip { padding: 12px 16px; border-radius: 99px; border: 2px solid #E8DCCB; background: #fff; color: #2A1F17; font-size: 16px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .chip.is-on { color: #fff; }
+  .q-sub { text-align: center; font-size: 14px; color: #A89580; margin: -16px 0 20px; }
+  .btn-next { width: 100%; padding: 18px 0; color: #fff; border: none; border-radius: 16px; font-size: 18px; font-weight: 800; cursor: pointer; font-family: inherit; }
+  .btn-next:disabled { opacity: 0.4; cursor: default; }
+  .btn-skip { width: 100%; padding: 14px; background: none; color: #A89580; border: none; font-size: 15px; cursor: pointer; font-family: inherit; margin-top: 6px; }
+  .free { width: 100%; min-height: 120px; border: 2px solid #E8DCCB; border-radius: 16px; padding: 14px; font-size: 16px; line-height: 1.7; font-family: inherit; color: #2A1F17; resize: vertical; margin-bottom: 16px; }
+  textarea.review-box { width: 100%; min-height: 340px; resize: vertical; font-family: inherit; }
+  .btn-sub { width: 100%; padding: 14px; background: #fff; border: 2px solid #E8DCCB; border-radius: 14px; font-size: 15px; font-weight: 700; color: #7A6A58; cursor: pointer; font-family: inherit; margin-bottom: 14px; }
+  .back { background: none; border: none; color: #A89580; font-size: 14px; cursor: pointer; font-family: inherit; padding: 6px 0; margin-bottom: 8px; }
 </style>
+
 </head>
 <body>
 <div id="app"></div>
@@ -107,230 +119,452 @@
 <script>
 /* ===================== 店舗設定（ここを変えるだけ） ===================== */
 const STORE = {
-  name: { ja: "鮨門 京都店", en: "Sushi Mon Kyoto", zh: "鮨門 京都店", ko: "스시몬 교토점" },
+  name: { ja: "すしだもん", en: "Sushi Damon", zh: "すしだもん", ko: "스시다몬" }, // 見本用の架空の店名
   color: "#B23A2E",
   emoji: "🍣", // slop-ok: 店のロゴの代わり（歯科版と同じ作り）
-  // ←Googleビジネスプロフィールの「クチコミを依頼」で出るリンク（g.page/r/…/review）に差し替えると、投稿画面が直接開く
-  reviewUrl: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("鮨門 京都店"),
+  // ←実際の店に使うときは、Googleビジネスプロフィールの「クチコミを依頼」で出るリンク（g.page/r/…/review）に差し替える
+  reviewUrl: "https://search.google.com/local/writereview",
 };
 
-/* ===================== 画面の文言（言語ごと） ===================== */
-const LANGS = [
-  { code: "ja", label: "日本語" },
-  { code: "en", label: "English" },
-  { code: "zh", label: "简体中文" },
-  { code: "ko", label: "한국어" },
+/* ===================== 食べたもの（お店のメニューに合わせて編集） ===================== */
+const ITEMS = {
+  akami:   { ja: "赤身",     en: "lean tuna (akami)",       zh: "金枪鱼赤身", ko: "참치 아카미" },
+  chutoro: { ja: "中トロ",   en: "medium fatty tuna (chutoro)", zh: "中腹金枪鱼", ko: "주토로" },
+  otoro:   { ja: "大トロ",   en: "fatty tuna (otoro)",      zh: "大腹金枪鱼", ko: "오토로" },
+  salmon:  { ja: "サーモン", en: "salmon",                  zh: "三文鱼",     ko: "연어" },
+  hamachi: { ja: "ハマチ",   en: "yellowtail",              zh: "油甘鱼",     ko: "방어" },
+  tai:     { ja: "鯛",       en: "sea bream",               zh: "鲷鱼",       ko: "도미" },
+  ika:     { ja: "イカ",     en: "squid",                   zh: "鱿鱼",       ko: "오징어" },
+  ebi:     { ja: "海老",     en: "shrimp",                  zh: "虾",         ko: "새우" },
+  hotate:  { ja: "ホタテ",   en: "scallop",                 zh: "扇贝",       ko: "가리비" },
+  uni:     { ja: "ウニ",     en: "sea urchin (uni)",        zh: "海胆",       ko: "성게" },
+  ikura:   { ja: "イクラ",   en: "salmon roe (ikura)",      zh: "三文鱼籽",   ko: "연어알" },
+  anago:   { ja: "穴子",     en: "sea eel (anago)",         zh: "星鳗",       ko: "붕장어" },
+  saba:    { ja: "鯖",       en: "mackerel",                zh: "鲭鱼",       ko: "고등어" },
+  aburi:   { ja: "炙り",     en: "seared (aburi) sushi",    zh: "炙烧寿司",   ko: "아부리 스시" },
+  tamago:  { ja: "玉子",     en: "tamago",                  zh: "玉子烧",     ko: "다마고" },
+  maki:    { ja: "巻物",     en: "rolls",                   zh: "寿司卷",     ko: "마키" },
+  soup:    { ja: "お椀",     en: "miso soup",               zh: "味噌汤",     ko: "된장국" },
+  sake:    { ja: "日本酒",   en: "sake",                    zh: "日本酒",     ko: "사케" },
+};
+
+/* ===================== 言語ごとの文言と文のかけら ===================== */
+const L = {
+  ja: {
+    label: "日本語", sep: "",
+    join: (a) => a.join("、"),
+    ui: {
+      eyebrow: "Guest Review", thanks: "ご来店ありがとうございました",
+      lead: "選んだ内容から口コミの下書きをつくります。仕上げはあなたの言葉で。",
+      start: "はじめる →", count: (n) => `全${n}問・約1分`,
+      next: "次へ →", skip: "とくになし・スキップ", back: "← 戻る", qnum: (i, n) => `質問 ${i} / ${n}`,
+      multi: "いくつでも選べます",
+      doneTitle: "下書きができました", doneSub: "そのまま書き換えられます。違うところは直してください",
+      regen: "別の言い回しにする",
+      note: "これは下書きです。あなたの体験と違うところは直し、ご自身の言葉で投稿してください。星の評価はGoogleの画面でご自身でつけてください。投稿は任意で、謝礼・特典はありません。お店を出てからの投稿でも大丈夫です。",
+      copy: "コピーしてGoogleへ進む", copied: "✓ コピーしました。Googleが開きます",
+      how: "Googleが開いたら「クチコミを書く」に貼り付けてください。", reset: "最初からやり直す",
+      commentPh: "例：ウニが甘くて驚きました",
+    },
+    q: {
+      rating: "今日の満足度は？", visit: "今回のご来店は？", who: "どなたと\nご来店されましたか？",
+      ate: "食べたものを\n選んでください", fav: "特に美味しかったのは\nどれですか？", good: "良かったところは？",
+      staff: "スタッフの対応は\nどうでしたか？", price: "お値段は\nどうでしたか？", again: "また来たいと\n思いますか？",
+      comment: "ひとことあれば\n書いてください",
+    },
+    commentSub: "あなたの言葉が入ると、ぐっと伝わる口コミになります（任意）",
+    opts: {
+      rating: { 5: "大満足", 4: "満足", 3: "ふつう", 2: "いまひとつ", 1: "不満" },
+      visit: { first: "はじめて", again: "また来た", trip: "旅行で来た" },
+      who: { solo: "ひとり", pair: "友人・恋人と", family: "家族と", work: "仕事仲間と" },
+      good: { fresh: "ネタの鮮度", rice: "シャリ", chef: "職人さんの技", season: "季節のネタ", atmos: "お店の雰囲気", counter: "カウンター席", drink: "お酒" },
+      staff: { kind: "とても親切", talk: "会話が楽しかった", ok: "ふつうに良かった", bad: "改善してほしい" },
+      price: { great: "お得", fair: "値段相応", high: "少し高め" },
+      again: { yes: "ぜひまた来たい", recommend: "人に勧めたい", maybe: "機会があれば", no: "たぶん来ない" },
+    },
+    say: {
+      intro: {
+        5: ["{n}で食事をしました。大満足です。", "{n}に伺いました。期待以上でした。", "{n}でお寿司をいただきました。とても満足しています。"],
+        4: ["{n}で食事をしました。満足です。", "{n}に伺いました。全体的に良かったです。", "{n}でお寿司をいただきました。"],
+        3: ["{n}で食事をしました。", "{n}に伺いました。良い点も気になる点もありました。"],
+        2: ["{n}を利用しました。正直、少し期待とは違いました。", "{n}に伺いました。いくつか気になる点がありました。"],
+        1: ["{n}を利用しましたが、残念な点が多かったです。", "{n}に伺いました。今回は満足できませんでした。"],
+      },
+      visit: {
+        first: ["初めての来店です。", "今回が初訪問でした。", "前から気になっていて、初めて来ました。"],
+        again: ["何度目かの来店です。", "前回が良かったので再訪しました。", "久しぶりの来店です。"],
+        trip: ["京都旅行の途中で立ち寄りました。", "観光の合間に伺いました。", "旅行中の夕食に選びました。"],
+      },
+      who: {
+        solo: ["一人でカウンターに座りました。", "一人でしたが入りやすかったです。"],
+        pair: ["友人と二人で来ました。", "二人で利用しました。"],
+        family: ["家族で利用しました。", "家族と一緒に来ました。"],
+        work: ["仕事仲間と利用しました。", "会食で使いました。"],
+      },
+      ate: ["{list}をいただきました。", "今回は{list}を注文しました。", "食べたのは{list}などです。"],
+      fav: {
+        hi: ["中でも{fav}が絶品でした。", "特に{fav}が印象に残っています。", "{fav}は思わずもう一貫頼みたくなる美味しさでした。"],
+        mid: ["{fav}が美味しかったです。", "{fav}が一番好みでした。"],
+        lo: ["{fav}は良かったです。", "{fav}は美味しくいただきました。"],
+      },
+      good: {
+        fresh: ["ネタが新鮮でした。", "ネタの鮮度が良かったです。"],
+        rice: ["シャリの加減が好みでした。", "シャリとネタのバランスが良かったです。"],
+        chef: ["目の前で握る職人さんの手さばきも見応えがありました。", "職人さんの丁寧な仕事が伝わってきました。"],
+        season: ["季節のネタで旬を感じられました。", "その日のおすすめも楽しめました。"],
+        atmos: ["お店の雰囲気が落ち着いていて、ゆっくりできました。", "店内の雰囲気も良かったです。"],
+        counter: ["カウンター席で握りたてをいただけるのが良かったです。", "カウンターで職人さんとの距離が近いのも楽しかったです。"],
+        drink: ["日本酒との相性も良かったです。", "お酒も一緒に楽しめました。"],
+      },
+      staff: {
+        kind: ["スタッフの方が親切でした。", "接客が丁寧で居心地が良かったです。"],
+        talk: ["大将との会話も楽しく、ネタの説明もしてもらえました。", "気さくに話しかけてもらえました。"],
+        ok: ["接客は普通に良かったです。", "対応はスムーズでした。"],
+        bad: ["接客はもう少し丁寧だと嬉しいです。", "対応面で気になるところがありました。"],
+      },
+      price: {
+        great: ["この内容でこの価格はお得だと思います。", "コスパが良いと感じました。"],
+        fair: ["価格は内容相応だと思います。", "値段には納得です。"],
+        high: ["価格はやや高めに感じました。", "値段は少し高めでした。"],
+      },
+      again: {
+        yes: ["また京都に来たら伺いたいです。", "ぜひまた行きたいです。"],
+        recommend: ["お寿司好きの人に勧めたいです。", "知人にも勧めたいと思います。"],
+        maybe: ["機会があればまた利用したいです。", "近くに来たらまた寄るかもしれません。"],
+        no: ["再訪は今のところ考えていません。", "次回は様子を見たいと思います。"],
+      },
+    },
+  },
+
+  en: {
+    label: "English", sep: " ",
+    join: (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1],
+    ui: {
+      eyebrow: "Guest Review", thanks: "Thank you for dining with us",
+      lead: "Your answers become a draft review. Finish it in your own words.",
+      start: "Start →", count: (n) => `${n} questions · about 1 min`,
+      next: "Next →", skip: "Nothing in particular / Skip", back: "← Back", qnum: (i, n) => `Question ${i} / ${n}`,
+      multi: "Choose as many as you like",
+      doneTitle: "Your draft is ready", doneSub: "You can edit it right here. Please fix anything that doesn't match your visit",
+      regen: "Try different wording",
+      note: "This is only a draft. Change anything that doesn't match your experience and post it in your own words. Please choose your star rating yourself on Google. Posting is optional and no reward or discount is given. You're welcome to post after you leave.",
+      copy: "Copy & go to Google", copied: "✓ Copied! Opening Google…",
+      how: "When Google opens, paste it into \"Write a review\".", reset: "Start over",
+      commentPh: "e.g. The uni was surprisingly sweet",
+    },
+    q: {
+      rating: "How satisfied\nwere you today?", visit: "Was this your\nfirst visit?", who: "Who did you\ncome with?",
+      ate: "What did\nyou eat?", fav: "Which one was\nthe best?", good: "What did you like?",
+      staff: "How was\nthe service?", price: "How was\nthe price?", again: "Would you\ncome back?",
+      comment: "Anything you'd\nlike to add?",
+    },
+    commentSub: "A few words of your own make the review much more helpful (optional)",
+    opts: {
+      rating: { 5: "Loved it", 4: "Satisfied", 3: "It was OK", 2: "Not great", 1: "Disappointed" },
+      visit: { first: "First time", again: "Been before", trip: "Visiting Kyoto" },
+      who: { solo: "Alone", pair: "Friend / partner", family: "Family", work: "Colleagues" },
+      good: { fresh: "Fresh fish", rice: "The rice", chef: "Chef's skill", season: "Seasonal fish", atmos: "Atmosphere", counter: "Counter seat", drink: "Drinks" },
+      staff: { kind: "Very friendly", talk: "Fun to talk to the chef", ok: "Good", bad: "Could be better" },
+      price: { great: "Great value", fair: "Fair", high: "A bit pricey" },
+      again: { yes: "Definitely", recommend: "I'd recommend it", maybe: "Maybe", no: "Probably not" },
+    },
+    say: {
+      intro: {
+        5: ["Had dinner at {n} and loved it.", "Went to {n} — it exceeded my expectations.", "Really enjoyed my sushi at {n}."],
+        4: ["Had dinner at {n}. Very satisfied.", "Went to {n} and had a good time overall.", "Had sushi at {n}."],
+        3: ["Had dinner at {n}.", "Went to {n}. Some things were good, some less so."],
+        2: ["Ate at {n}. Honestly, it wasn't quite what I expected.", "Went to {n}. A few things bothered me."],
+        1: ["Ate at {n}, but I was disappointed in several ways.", "Went to {n}. Unfortunately it didn't work for me this time."],
+      },
+      visit: {
+        first: ["It was my first visit.", "This was my first time here.", "I'd been wanting to try it and finally came."],
+        again: ["I've been here a few times.", "I came back after a good first visit.", "Came back after a while."],
+        trip: ["We stopped by during our trip to Kyoto.", "I came here between sightseeing spots.", "We chose it for dinner on our Kyoto trip."],
+      },
+      who: {
+        solo: ["I sat at the counter on my own.", "I came alone and it was easy to walk in."],
+        pair: ["I came with a friend.", "There were two of us."],
+        family: ["I came with my family.", "We came as a family."],
+        work: ["I came with colleagues.", "We used it for a work dinner."],
+      },
+      ate: ["I had {list}.", "We ordered {list}.", "What I ate: {list}."],
+      fav: {
+        hi: ["The {fav} was outstanding.", "The {fav} really stood out.", "The {fav} was so good I wanted another piece."],
+        mid: ["The {fav} was tasty.", "I liked the {fav} the most."],
+        lo: ["The {fav} was fine.", "The {fav} was good."],
+      },
+      good: {
+        fresh: ["The fish was very fresh.", "The freshness of the fish was great."],
+        rice: ["I liked how the rice was seasoned.", "The balance of rice and fish was good."],
+        chef: ["Watching the chef work right in front of me was fun.", "You could see the care the chef put into each piece."],
+        season: ["The seasonal fish was a nice touch.", "I enjoyed the specials of the day."],
+        atmos: ["The calm atmosphere made it easy to relax.", "The place had a nice atmosphere."],
+        counter: ["Eating nigiri fresh at the counter was great.", "Sitting close to the chef at the counter was fun."],
+        drink: ["The sake paired well with the sushi.", "I enjoyed the drinks too."],
+      },
+      staff: {
+        kind: ["The staff were very kind.", "The service was attentive and welcoming."],
+        talk: ["The chef was fun to talk to and explained the fish.", "The chef was friendly and easy to chat with."],
+        ok: ["The service was fine.", "Everything went smoothly."],
+        bad: ["The service could have been a bit more attentive.", "Some parts of the service could be improved."],
+      },
+      price: {
+        great: ["Good value for what you get.", "Very reasonably priced."],
+        fair: ["The price felt fair.", "The price matched the quality."],
+        high: ["It felt a little expensive.", "Prices were on the higher side."],
+      },
+      again: {
+        yes: ["I'd come back next time I'm in Kyoto.", "I'd love to come again."],
+        recommend: ["I'd recommend it to sushi lovers.", "I'd recommend it to friends."],
+        maybe: ["I might come back if I get the chance.", "I may stop by again when I'm nearby."],
+        no: ["I'm not sure I'd return.", "I probably won't be back soon."],
+      },
+    },
+  },
+
+  zh: {
+    label: "简体中文", sep: "",
+    join: (a) => a.join("、"),
+    ui: {
+      eyebrow: "Guest Review", thanks: "感谢您的光临",
+      lead: "根据您的选择生成评价草稿，最后请用您自己的话完成。",
+      start: "开始 →", count: (n) => `共${n}题・约1分钟`,
+      next: "下一步 →", skip: "没有特别的・跳过", back: "← 返回", qnum: (i, n) => `问题 ${i} / ${n}`,
+      multi: "可多选",
+      doneTitle: "草稿已生成", doneSub: "可以直接修改。与实际不符的地方请改正",
+      regen: "换一种说法",
+      note: "这只是草稿。与您实际体验不同的地方请修改，并用您自己的话发布。星级评分请在 Google 页面上自行选择。是否发布完全自愿，没有任何奖励或优惠。离店后再发布也可以。",
+      copy: "复制并前往 Google", copied: "✓ 已复制！正在打开 Google",
+      how: "打开 Google 后，粘贴到「撰写评价」中即可。", reset: "重新开始",
+      commentPh: "例：海胆很甜，令人惊喜",
+    },
+    q: {
+      rating: "今天的满意度\n如何？", visit: "这是您第一次\n光临吗？", who: "您和谁\n一起来的？",
+      ate: "您吃了\n哪些？", fav: "其中最好吃的\n是哪个？", good: "满意的地方是？",
+      staff: "服务\n怎么样？", price: "价格\n怎么样？", again: "您还想\n再来吗？",
+      comment: "还有什么\n想说的吗？",
+    },
+    commentSub: "加上您自己的话，评价会更有参考价值（可选）",
+    opts: {
+      rating: { 5: "非常满意", 4: "满意", 3: "一般", 2: "不太满意", 1: "不满意" },
+      visit: { first: "第一次", again: "以前来过", trip: "来京都旅游" },
+      who: { solo: "一个人", pair: "朋友・恋人", family: "家人", work: "同事" },
+      good: { fresh: "食材新鲜", rice: "醋饭", chef: "师傅的手艺", season: "时令食材", atmos: "店内氛围", counter: "吧台座位", drink: "酒水" },
+      staff: { kind: "非常亲切", talk: "和师傅聊得开心", ok: "还不错", bad: "有待改进" },
+      price: { great: "很划算", fair: "物有所值", high: "稍微偏贵" },
+      again: { yes: "一定会再来", recommend: "想推荐给别人", maybe: "有机会的话", no: "可能不会再来" },
+    },
+    say: {
+      intro: {
+        5: ["在{n}用餐，非常满意。", "去了{n}，超出预期。", "在{n}吃了寿司，很满足。"],
+        4: ["在{n}用餐，很满意。", "去了{n}，整体不错。", "在{n}吃了寿司。"],
+        3: ["在{n}用餐。", "去了{n}，有好的地方也有不足。"],
+        2: ["在{n}用餐，说实话和期待有些差距。", "去了{n}，有几处不太满意。"],
+        1: ["在{n}用餐，遗憾的地方比较多。", "去了{n}，这次不太满意。"],
+      },
+      visit: {
+        first: ["第一次来。", "这次是初次光临。", "早就想来，这次终于来了。"],
+        again: ["已经来过几次了。", "上次体验很好，所以又来了。", "隔了一段时间又来了。"],
+        trip: ["京都旅行时顺路来的。", "观光途中来用餐。", "旅行中选这里吃晚饭。"],
+      },
+      who: {
+        solo: ["一个人坐在吧台。", "一个人来也很容易进店。"],
+        pair: ["和朋友两个人来的。", "两个人一起用餐。"],
+        family: ["和家人一起来的。", "全家一起用餐。"],
+        work: ["和同事一起来的。", "商务聚餐时来的。"],
+      },
+      ate: ["吃了{list}。", "这次点了{list}。", "吃的有{list}等。"],
+      fav: {
+        hi: ["其中{fav}特别好吃。", "{fav}令人印象深刻。", "{fav}好吃得让人想再点一贯。"],
+        mid: ["{fav}很好吃。", "最喜欢{fav}。"],
+        lo: ["{fav}还不错。", "{fav}挺好吃的。"],
+      },
+      good: {
+        fresh: ["食材很新鲜。", "鱼的新鲜度很好。"],
+        rice: ["醋饭的味道很合口味。", "醋饭和鱼的搭配很好。"],
+        chef: ["看师傅在面前捏寿司很有意思。", "能感受到师傅的用心。"],
+        season: ["时令食材让人感受到季节。", "当天的推荐也很不错。"],
+        atmos: ["店内氛围安静，可以慢慢享用。", "店里的氛围很好。"],
+        counter: ["在吧台吃刚捏好的寿司很棒。", "在吧台离师傅很近，很有趣。"],
+        drink: ["日本酒和寿司很搭。", "酒水也很不错。"],
+      },
+      staff: {
+        kind: ["店员很亲切。", "服务周到，感觉很舒适。"],
+        talk: ["和师傅聊天很开心，还介绍了鱼的种类。", "师傅很随和，聊得很愉快。"],
+        ok: ["服务还不错。", "整体很顺畅。"],
+        bad: ["服务希望能更周到一些。", "服务方面有需要改进的地方。"],
+      },
+      price: {
+        great: ["这个内容这个价格很划算。", "性价比很高。"],
+        fair: ["价格和品质相符。", "价格合理。"],
+        high: ["价格感觉稍高。", "价格略贵一些。"],
+      },
+      again: {
+        yes: ["下次来京都还想再来。", "很想再来。"],
+        recommend: ["推荐给喜欢寿司的人。", "会推荐给朋友。"],
+        maybe: ["有机会的话还会再来。", "路过时可能会再来。"],
+        no: ["暂时不打算再来。", "下次再看看。"],
+      },
+    },
+  },
+
+  ko: {
+    label: "한국어", sep: " ",
+    join: (a) => a.join(", "),
+    ui: {
+      eyebrow: "Guest Review", thanks: "방문해 주셔서 감사합니다",
+      lead: "선택한 내용으로 리뷰 초안을 만들어 드립니다. 마무리는 직접 해 주세요.",
+      start: "시작하기 →", count: (n) => `총 ${n}문항・약 1분`,
+      next: "다음 →", skip: "특별히 없음・건너뛰기", back: "← 뒤로", qnum: (i, n) => `질문 ${i} / ${n}`,
+      multi: "여러 개 선택할 수 있습니다",
+      doneTitle: "초안이 완성되었습니다", doneSub: "여기서 바로 고칠 수 있습니다. 실제와 다른 부분은 수정해 주세요",
+      regen: "다른 표현으로 바꾸기",
+      note: "이것은 초안입니다. 실제 경험과 다른 부분은 고치고, 본인의 말로 올려 주세요. 별점은 Google 화면에서 직접 선택해 주세요. 리뷰 작성은 선택 사항이며 사례나 혜택은 없습니다. 가게를 나가신 후에 올리셔도 괜찮습니다.",
+      copy: "복사하고 Google로 이동", copied: "✓ 복사 완료! Google이 열립니다",
+      how: "Google이 열리면 '리뷰 작성'에 붙여 넣어 주세요.", reset: "처음부터 다시 하기",
+      commentPh: "예: 성게가 달아서 놀랐어요",
+    },
+    q: {
+      rating: "오늘 만족도는\n어떠셨나요?", visit: "이번이 첫\n방문이셨나요?", who: "누구와 함께\n오셨나요?",
+      ate: "드신 메뉴를\n골라 주세요", fav: "가장 맛있었던 것은\n무엇인가요?", good: "좋았던 점은?",
+      staff: "직원 응대는\n어떠셨나요?", price: "가격은\n어떠셨나요?", again: "다시 방문하고\n싶으신가요?",
+      comment: "한마디 남겨\n주시겠어요?",
+    },
+    commentSub: "직접 쓴 한마디가 들어가면 훨씬 도움이 되는 리뷰가 됩니다 (선택)",
+    opts: {
+      rating: { 5: "매우 만족", 4: "만족", 3: "보통", 2: "아쉬움", 1: "불만족" },
+      visit: { first: "처음", again: "재방문", trip: "교토 여행 중" },
+      who: { solo: "혼자", pair: "친구・연인", family: "가족", work: "직장 동료" },
+      good: { fresh: "신선한 네타", rice: "샤리(밥)", chef: "셰프의 솜씨", season: "제철 네타", atmos: "가게 분위기", counter: "카운터석", drink: "술" },
+      staff: { kind: "매우 친절", talk: "셰프와 대화가 즐거움", ok: "좋았음", bad: "개선 필요" },
+      price: { great: "가성비 좋음", fair: "적당함", high: "조금 비쌈" },
+      again: { yes: "꼭 다시 올래요", recommend: "추천하고 싶어요", maybe: "기회가 되면", no: "아마 안 올 것 같아요" },
+    },
+    say: {
+      intro: {
+        5: ["{n}에서 식사했는데 대만족입니다.", "{n}에 다녀왔는데 기대 이상이었습니다.", "{n}에서 스시를 먹었는데 정말 만족스러웠습니다."],
+        4: ["{n}에서 식사했습니다. 만족합니다.", "{n}에 다녀왔습니다. 전체적으로 좋았습니다.", "{n}에서 스시를 먹었습니다."],
+        3: ["{n}에서 식사했습니다.", "{n}에 다녀왔습니다. 좋은 점도 아쉬운 점도 있었습니다."],
+        2: ["{n}{을를} 이용했습니다. 솔직히 기대와는 조금 달랐습니다.", "{n}에 다녀왔는데 몇 가지 아쉬운 점이 있었습니다."],
+        1: ["{n}{을를} 이용했지만 아쉬운 점이 많았습니다.", "{n}에 다녀왔는데 이번에는 만족스럽지 않았습니다."],
+      },
+      visit: {
+        first: ["처음 방문했습니다.", "이번이 첫 방문이었습니다.", "전부터 궁금했는데 드디어 가 봤습니다."],
+        again: ["몇 번째 방문입니다.", "지난번이 좋아서 다시 방문했습니다.", "오랜만에 다시 갔습니다."],
+        trip: ["교토 여행 중에 들렀습니다.", "관광하다가 들렀습니다.", "여행 중 저녁 식사로 골랐습니다."],
+      },
+      who: {
+        solo: ["혼자 카운터에 앉았습니다.", "혼자였지만 들어가기 편했습니다."],
+        pair: ["친구와 둘이 갔습니다.", "둘이서 이용했습니다."],
+        family: ["가족과 함께 갔습니다.", "가족끼리 이용했습니다."],
+        work: ["직장 동료들과 갔습니다.", "회식으로 이용했습니다."],
+      },
+      ate: ["{list}{을를} 먹었습니다.", "이번에는 {list} 등을 주문했습니다.", "먹은 메뉴는 {list} 등입니다."],
+      fav: {
+        hi: ["그중에서도 {fav}{이가} 일품이었습니다.", "특히 {fav}{이가} 기억에 남습니다.", "{fav}{은는} 한 점 더 주문하고 싶을 만큼 맛있었습니다."],
+        mid: ["{fav}{이가} 맛있었습니다.", "{fav}{이가} 가장 입맛에 맞았습니다."],
+        lo: ["{fav}{은는} 괜찮았습니다.", "{fav}{은는} 맛있게 먹었습니다."],
+      },
+      good: {
+        fresh: ["네타가 신선했습니다.", "생선의 신선도가 좋았습니다."],
+        rice: ["샤리의 간이 입에 맞았습니다.", "밥과 생선의 균형이 좋았습니다."],
+        chef: ["눈앞에서 쥐어 주시는 셰프님의 손놀림도 볼만했습니다.", "셰프님의 정성이 느껴졌습니다."],
+        season: ["제철 네타로 계절을 느낄 수 있었습니다.", "그날의 추천 메뉴도 즐거웠습니다."],
+        atmos: ["가게 분위기가 차분해서 여유롭게 식사했습니다.", "가게 분위기도 좋았습니다."],
+        counter: ["카운터석에서 갓 쥔 스시를 먹을 수 있어 좋았습니다.", "카운터에서 셰프님과 가까워서 즐거웠습니다."],
+        drink: ["사케와도 잘 어울렸습니다.", "술도 함께 즐겼습니다."],
+      },
+      staff: {
+        kind: ["직원분들이 친절했습니다.", "응대가 세심해서 편안했습니다."],
+        talk: ["셰프님과의 대화도 즐거웠고 생선 설명도 해 주셨습니다.", "셰프님이 친근하게 말을 걸어 주셨습니다."],
+        ok: ["응대는 무난했습니다.", "서비스도 원활했습니다."],
+        bad: ["응대가 조금 더 세심하면 좋겠습니다.", "서비스 면에서 아쉬운 부분이 있었습니다."],
+      },
+      price: {
+        great: ["이 구성에 이 가격이면 가성비가 좋습니다.", "가격 대비 만족도가 높았습니다."],
+        fair: ["가격은 구성에 맞는 편입니다.", "가격은 납득할 만했습니다."],
+        high: ["가격은 조금 높게 느껴졌습니다.", "가격은 약간 비싼 편이었습니다."],
+      },
+      again: {
+        yes: ["교토에 오면 다시 가고 싶습니다.", "꼭 다시 가고 싶습니다."],
+        recommend: ["스시 좋아하는 분들께 추천합니다.", "지인에게도 추천하고 싶습니다."],
+        maybe: ["기회가 되면 또 이용하고 싶습니다.", "근처에 오면 또 들를지도 모르겠습니다."],
+        no: ["재방문은 아직 생각하지 않습니다.", "다음에는 좀 더 고민해 보겠습니다."],
+      },
+    },
+  },
+};
+
+/* ===================== 質問の流れ ===================== */
+// type: single=1つ選ぶ / multi=いくつでも / fav=食べたものから1つ / text=自由記入
+const STEPS = [
+  { id: "rating", type: "single", keys: ["5", "4", "3", "2", "1"], noShuffle: true },
+  { id: "visit", type: "single", keys: ["first", "again", "trip"] },
+  { id: "who", type: "single", keys: ["solo", "pair", "family", "work"] },
+  { id: "ate", type: "multi", keys: Object.keys(ITEMS), required: true },
+  { id: "fav", type: "fav" },
+  { id: "good", type: "multi", keys: ["fresh", "rice", "chef", "season", "atmos", "counter", "drink"] },
+  { id: "staff", type: "single", keys: ["kind", "talk", "ok", "bad"] },
+  { id: "price", type: "single", keys: ["great", "fair", "high"] },
+  { id: "again", type: "single", keys: ["yes", "recommend", "maybe", "no"] },
+  { id: "comment", type: "text" },
 ];
 
-const UI = {
-  ja: {
-    eyebrow: "Guest Review", thanks: "ご来店ありがとうございました", lead: "ボタンをタップするだけで口コミが完成します",
-    tap: "タップのみ", count: (n) => `全${n}問`, time: "約1分", start: "はじめる →",
-    qnum: (i, n) => `質問 ${i} / ${n}`, doneTitle: "口コミ文章ができました", doneSub: "コピーしてGoogleに貼り付けてください",
-    note: "※ 内容はご自身で自由に変更できます。実際に召し上がった率直なご感想として、ご自身の言葉に整えてからご投稿ください。投稿は任意で、投稿による謝礼・特典はありません。",
-    copy: "コピーしてGoogleへ進む", copied: "✓ コピー済み！Googleが開きます",
-    how: "ボタンを押すと文章がコピーされ<br/>Googleのページが開きます。<br/>「クチコミ」から貼り付けるだけ！", reset: "最初からやり直す",
-  },
-  en: {
-    eyebrow: "Guest Review", thanks: "Thank you for dining with us", lead: "Just tap the answers — your review writes itself",
-    tap: "Tap only", count: (n) => `${n} questions`, time: "About 1 min", start: "Start →",
-    qnum: (i, n) => `Question ${i} / ${n}`, doneTitle: "Your review is ready", doneSub: "Copy it and paste it on Google",
-    note: "Feel free to edit it in your own words so it reflects your honest experience. Posting is entirely optional, and no reward or discount is given for reviews.",
-    copy: "Copy & go to Google", copied: "✓ Copied! Opening Google…",
-    how: "Tapping the button copies the text<br/>and opens Google.<br/>Just paste it under \"Reviews\"!", reset: "Start over",
-  },
-  zh: {
-    eyebrow: "Guest Review", thanks: "感谢您的光临", lead: "只需点选答案，即可完成评价",
-    tap: "只需点选", count: (n) => `共${n}题`, time: "约1分钟", start: "开始 →",
-    qnum: (i, n) => `问题 ${i} / ${n}`, doneTitle: "评价已生成", doneSub: "请复制后粘贴到 Google",
-    note: "您可以自由修改内容，请以您真实的用餐感受、用自己的话整理后再发布。是否发布完全自愿，发布评价不提供任何奖励或优惠。",
-    copy: "复制并前往 Google", copied: "✓ 已复制！正在打开 Google",
-    how: "点击按钮即可复制文字<br/>并打开 Google 页面。<br/>在「评价」中粘贴即可！", reset: "重新开始",
-  },
-  ko: {
-    eyebrow: "Guest Review", thanks: "방문해 주셔서 감사합니다", lead: "버튼만 누르면 리뷰가 완성됩니다",
-    tap: "탭만으로", count: (n) => `총 ${n}문항`, time: "약 1분", start: "시작하기 →",
-    qnum: (i, n) => `질문 ${i} / ${n}`, doneTitle: "리뷰가 완성되었습니다", doneSub: "복사해서 Google에 붙여 넣어 주세요",
-    note: "내용은 자유롭게 수정하실 수 있습니다. 실제로 드셔 보신 솔직한 감상을 본인의 말로 다듬어 올려 주세요. 리뷰 작성은 선택 사항이며, 작성에 따른 사례나 혜택은 없습니다.",
-    copy: "복사하고 Google로 이동", copied: "✓ 복사 완료! Google이 열립니다",
-    how: "버튼을 누르면 문장이 복사되고<br/>Google 페이지가 열립니다.<br/>'리뷰'에 붙여 넣기만 하면 끝!", reset: "처음부터 다시 하기",
-  },
-};
-
-/* ===================== 質問（言語ごと。順番と id はそろえる） ===================== */
-const QUESTIONS = {
-  ja: [
-    { text: "今回のご来店は\nはじめてでしたか？", options: [
-      { label: "はじめて来た", parts: { visit: ["初めて伺いました。", "今回が初めての来店でした。"] } },
-      { label: "また来た", parts: { visit: ["何度目かの来店です。", "前回が良かったので、また伺いました。"] } },
-      { label: "旅行で来た", parts: { visit: ["京都旅行の途中で伺いました。", "観光の合間に立ち寄りました。"] } },
-    ] },
-    { text: "どなたと\nご来店されましたか？", options: [
-      { label: "ひとりで", parts: { who: ["一人でもカウンターで気軽に楽しめました。", "一人で伺いましたが、居心地よく過ごせました。"] } },
-      { label: "友人・恋人と", parts: { who: ["友人と楽しい時間を過ごせました。", "二人でゆっくり食事を楽しめました。"] } },
-      { label: "家族と", parts: { who: ["家族みんなで楽しめました。", "家族での食事にもぴったりでした。"] } },
-      { label: "仕事仲間と", parts: { who: ["仕事仲間との食事に利用しました。", "会食にも使いやすいお店でした。"] } },
-    ] },
-    { text: "いちばん良かったのは\nどこですか？", options: [
-      { label: "ネタの鮮度", parts: { food: ["ネタがとても新鮮で、どれも美味しかったです。", "ネタの鮮度が良く、一貫ごとに感動しました。"] } },
-      { label: "シャリと握り", parts: { food: ["シャリとネタのバランスが良く、握りが絶品でした。", "シャリの加減がちょうど良く、とても美味しい握りでした。"] } },
-      { label: "目の前で握る職人技", parts: { food: ["目の前で握ってもらえるのが楽しく、職人さんの技に見入ってしまいました。", "カウンターで握りたてをいただけるのが最高でした。"] } },
-      { label: "季節のおすすめ", parts: { food: ["季節のおすすめがどれも美味しく、旬を感じられました。", "その日のおすすめのネタが特に印象に残りました。"] } },
-    ] },
-    { text: "スタッフの対応は\nどうでしたか？", options: [
-      { label: "とても親切だった", parts: { staff: ["スタッフの方がとても親切で、気持ちよく過ごせました。", "接客が丁寧で、とても居心地が良かったです。"] } },
-      { label: "会話が楽しかった", parts: { staff: ["大将との会話も楽しく、ネタの説明もしてもらえました。", "気さくに話しかけてもらえて、楽しい時間でした。"] } },
-      { label: "普通に良かった", parts: { staff: ["接客も感じが良かったです。", "対応もスムーズでした。"] } },
-      { label: "もう少し改善してほしい", parts: { staff: ["接客についてはもう少し改善されると嬉しいです。", "対応面では少し気になるところもありました。"] } },
-    ] },
-    { text: "お値段は\nどうでしたか？", options: [
-      { label: "とてもお得", parts: { price: ["この内容でこの価格はとてもお得だと思います。", "コスパがとても良く、満足度が高いです。"] } },
-      { label: "値段相応", parts: { price: ["価格も内容に見合っていると感じました。", "値段相応の満足感がありました。"] } },
-      { label: "少し高め", parts: { price: ["価格はやや高めに感じましたが、味は良かったです。", "値段は少し高めでした。"] } },
-    ] },
-    { text: "また来たいと\n思いますか？", options: [
-      { label: "ぜひまた来たい", parts: { close: ["また京都に来たら必ず伺いたいです。", "ぜひまた伺いたいと思います。"] } },
-      { label: "人に勧めたい", parts: { close: ["お寿司好きの友人にも勧めたいお店です。", "周りにもおすすめしたいと思います。"] } },
-      { label: "機会があれば", parts: { close: ["機会があればまた利用したいです。", "また近くに来たときに寄りたいと思います。"] } },
-    ] },
-  ],
-  en: [
-    { text: "Was this your\nfirst visit?", options: [
-      { label: "First time", parts: { visit: ["This was my first visit.", "It was my first time here."] } },
-      { label: "I've been before", parts: { visit: ["I came back after a great first visit.", "I've been here before and came back again."] } },
-      { label: "Visiting Kyoto", parts: { visit: ["I visited during my trip to Kyoto.", "We stopped by while sightseeing in Kyoto."] } },
-    ] },
-    { text: "Who did you\ncome with?", options: [
-      { label: "Alone", parts: { who: ["Dining solo at the counter felt easy and comfortable.", "I came alone and felt very welcome."] } },
-      { label: "Friend / partner", parts: { who: ["We had a really nice time together.", "It was a lovely place for a meal for two."] } },
-      { label: "Family", parts: { who: ["The whole family enjoyed it.", "It was great for a family dinner too."] } },
-      { label: "Colleagues", parts: { who: ["We came here for a work dinner.", "It's a good spot for a business meal as well."] } },
-    ] },
-    { text: "What did you\nlike most?", options: [
-      { label: "Fresh fish", parts: { food: ["The fish was incredibly fresh and everything was delicious.", "Every piece was so fresh — I was impressed with each one."] } },
-      { label: "Rice & nigiri", parts: { food: ["The balance of rice and fish was perfect; the nigiri was outstanding.", "The rice was seasoned just right, making for excellent nigiri."] } },
-      { label: "Chef at the counter", parts: { food: ["Watching the chef make each piece right at the counter was a real highlight.", "Eating nigiri the moment it's made at the counter was the best part."] } },
-      { label: "Seasonal picks", parts: { food: ["The seasonal recommendations were all delicious.", "The fish of the day was especially memorable."] } },
-    ] },
-    { text: "How was\nthe service?", options: [
-      { label: "Very friendly", parts: { staff: ["The staff were very kind and welcoming.", "The service was attentive and very welcoming."] } },
-      { label: "Fun to talk to the chef", parts: { staff: ["The chef was fun to talk to and explained each fish.", "The chef was friendly and easy to chat with throughout the meal."] } },
-      { label: "Good", parts: { staff: ["The service was good.", "Everything went smoothly."] } },
-      { label: "Could be better", parts: { staff: ["The service could be a little better.", "There was some room for improvement in the service."] } },
-    ] },
-    { text: "How was\nthe price?", options: [
-      { label: "Great value", parts: { price: ["Great value for the quality.", "Very reasonably priced for what you get."] } },
-      { label: "Fair", parts: { price: ["The price felt fair for the quality.", "Fair price for a satisfying meal."] } },
-      { label: "A bit pricey", parts: { price: ["It was a bit pricey, but the food was good.", "Slightly on the expensive side."] } },
-    ] },
-    { text: "Would you\ncome back?", options: [
-      { label: "Definitely", parts: { close: ["I'll definitely come back next time I'm in Kyoto.", "I'd love to come back again."] } },
-      { label: "I'd recommend it", parts: { close: ["Highly recommended for anyone who loves sushi.", "I'd recommend it to friends visiting Kyoto."] } },
-      { label: "Maybe", parts: { close: ["I'd come again if I have the chance.", "I'd stop by again when I'm in the area."] } },
-    ] },
-  ],
-  zh: [
-    { text: "这是您第一次\n光临吗？", options: [
-      { label: "第一次来", parts: { visit: ["第一次来这家店。", "这次是第一次光临。"] } },
-      { label: "以前来过", parts: { visit: ["上次体验很好，所以又来了。", "已经不是第一次来了。"] } },
-      { label: "来京都旅游", parts: { visit: ["京都旅行时来用餐。", "观光途中顺路来的。"] } },
-    ] },
-    { text: "您和谁\n一起来的？", options: [
-      { label: "一个人", parts: { who: ["一个人坐在吧台也很自在。", "一个人来也感觉很舒适。"] } },
-      { label: "朋友・恋人", parts: { who: ["和朋友度过了愉快的时光。", "两个人慢慢享用了美食。"] } },
-      { label: "家人", parts: { who: ["全家人都吃得很开心。", "很适合家庭聚餐。"] } },
-      { label: "同事", parts: { who: ["和同事一起来聚餐。", "也很适合商务宴请。"] } },
-    ] },
-    { text: "您最满意的\n是哪一点？", options: [
-      { label: "食材新鲜", parts: { food: ["鱼生非常新鲜，每一道都很好吃。", "食材很新鲜，每一贯都让人惊艳。"] } },
-      { label: "醋饭和握寿司", parts: { food: ["醋饭和鱼生搭配得恰到好处，握寿司非常棒。", "醋饭的味道刚刚好，握寿司很美味。"] } },
-      { label: "师傅现场制作", parts: { food: ["看师傅在面前现场捏寿司很有趣，手艺令人佩服。", "在吧台吃到刚捏好的寿司，体验一流。"] } },
-      { label: "时令推荐", parts: { food: ["时令推荐都很好吃，能感受到季节的味道。", "当天推荐的鱼特别令人难忘。"] } },
-    ] },
-    { text: "服务\n怎么样？", options: [
-      { label: "非常亲切", parts: { staff: ["店员非常亲切，用餐很愉快。", "服务周到，感觉很舒适。"] } },
-      { label: "和师傅聊得开心", parts: { staff: ["和师傅聊天很开心，还为我们介绍了每种鱼。", "师傅很随和，一直和我们聊天。"] } },
-      { label: "还不错", parts: { staff: ["服务也不错。", "整体服务很顺畅。"] } },
-      { label: "有待改进", parts: { staff: ["服务方面希望能再改进一些。", "服务上有一些可以改进的地方。"] } },
-    ] },
-    { text: "价格\n怎么样？", options: [
-      { label: "很划算", parts: { price: ["这个品质配这个价格非常划算。", "性价比很高，非常满意。"] } },
-      { label: "物有所值", parts: { price: ["价格和品质相符。", "物有所值。"] } },
-      { label: "稍微偏贵", parts: { price: ["价格稍微偏高，但味道不错。", "价格略贵一些。"] } },
-    ] },
-    { text: "您还想\n再来吗？", options: [
-      { label: "一定会再来", parts: { close: ["下次来京都一定还会再来。", "很想再来一次。"] } },
-      { label: "想推荐给别人", parts: { close: ["推荐给喜欢寿司的朋友。", "会推荐给来京都的朋友。"] } },
-      { label: "有机会的话", parts: { close: ["有机会的话还会再来。", "下次路过时会再来。"] } },
-    ] },
-  ],
-  ko: [
-    { text: "이번이 첫\n방문이셨나요?", options: [
-      { label: "처음 왔어요", parts: { visit: ["처음 방문했습니다.", "이번이 첫 방문이었습니다."] } },
-      { label: "다시 왔어요", parts: { visit: ["지난번이 좋아서 다시 방문했습니다.", "몇 번째 방문입니다."] } },
-      { label: "교토 여행 중", parts: { visit: ["교토 여행 중에 방문했습니다.", "관광하다가 들렀습니다."] } },
-    ] },
-    { text: "누구와 함께\n오셨나요?", options: [
-      { label: "혼자", parts: { who: ["혼자서도 카운터에서 편하게 즐길 수 있었습니다.", "혼자 갔는데도 편안하게 식사했습니다."] } },
-      { label: "친구・연인", parts: { who: ["친구와 즐거운 시간을 보냈습니다.", "둘이서 여유롭게 식사를 즐겼습니다."] } },
-      { label: "가족", parts: { who: ["가족 모두 맛있게 먹었습니다.", "가족 식사로도 딱 좋았습니다."] } },
-      { label: "직장 동료", parts: { who: ["직장 동료들과 식사하러 갔습니다.", "비즈니스 식사로도 좋은 곳입니다."] } },
-    ] },
-    { text: "가장 좋았던 점은\n무엇인가요?", options: [
-      { label: "신선한 생선", parts: { food: ["생선이 정말 신선하고 모두 맛있었습니다.", "네타가 신선해서 한 점 한 점 감동이었습니다."] } },
-      { label: "밥과 니기리", parts: { food: ["밥과 생선의 균형이 좋아서 니기리가 일품이었습니다.", "밥의 간이 딱 좋아 정말 맛있는 스시였습니다."] } },
-      { label: "눈앞에서 쥐어 주는 셰프", parts: { food: ["눈앞에서 바로 쥐어 주시는 모습이 즐거웠고, 셰프님의 솜씨에 감탄했습니다.", "카운터에서 갓 쥔 스시를 먹을 수 있어서 최고였습니다."] } },
-      { label: "제철 추천 메뉴", parts: { food: ["제철 추천 메뉴가 모두 맛있어서 계절을 느낄 수 있었습니다.", "그날의 추천 생선이 특히 기억에 남습니다."] } },
-    ] },
-    { text: "직원 응대는\n어떠셨나요?", options: [
-      { label: "매우 친절했어요", parts: { staff: ["직원분들이 정말 친절해서 기분 좋게 식사했습니다.", "응대가 세심해서 아주 편안했습니다."] } },
-      { label: "셰프와 대화가 즐거웠어요", parts: { staff: ["셰프님과의 대화도 즐거웠고 생선 설명도 해 주셨습니다.", "셰프님이 친근하게 말을 걸어 주셔서 즐거웠습니다."] } },
-      { label: "좋았어요", parts: { staff: ["응대도 좋았습니다.", "서비스도 원활했습니다."] } },
-      { label: "개선이 필요해요", parts: { staff: ["응대 면에서는 조금 더 개선되면 좋겠습니다.", "서비스에 조금 아쉬운 부분이 있었습니다."] } },
-    ] },
-    { text: "가격은\n어떠셨나요?", options: [
-      { label: "가성비 최고", parts: { price: ["이 퀄리티에 이 가격이면 정말 가성비가 좋습니다.", "가격 대비 만족도가 매우 높습니다."] } },
-      { label: "적당해요", parts: { price: ["가격도 퀄리티에 맞다고 느꼈습니다.", "가격만큼의 만족감이 있었습니다."] } },
-      { label: "조금 비싸요", parts: { price: ["가격은 조금 높게 느껴졌지만 맛은 좋았습니다.", "가격은 약간 비싼 편이었습니다."] } },
-    ] },
-    { text: "다시 방문하고\n싶으신가요?", options: [
-      { label: "꼭 다시 올래요", parts: { close: ["교토에 오면 꼭 다시 방문하고 싶습니다.", "꼭 다시 오고 싶습니다."] } },
-      { label: "추천하고 싶어요", parts: { close: ["스시를 좋아하는 친구에게 추천하고 싶은 곳입니다.", "교토에 가는 지인에게 추천하겠습니다."] } },
-      { label: "기회가 되면", parts: { close: ["기회가 되면 또 방문하고 싶습니다.", "근처에 오면 또 들르겠습니다."] } },
-    ] },
-  ],
-};
-
-/* ===================== ロジック ===================== */
+/* ===================== 文章づくり ===================== */
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-const ORDER = ["visit", "who", "food", "staff", "price", "close"];
-
-function buildReview(lang, parts) {
-  const s = {};
-  ORDER.forEach((k) => { s[k] = pick(parts[k] || [""]); });
-  const name = STORE.name[lang];
-  const sep = lang === "en" || lang === "ko" ? " " : "";
-  const intro = {
-    ja: [`${name}で食事をしました。`, ""],
-    en: [`Had dinner at ${name}.`, ""],
-    zh: [`在${name}用餐。`, ""],
-    ko: [`${name}에 다녀왔습니다.`, ""],
-  }[lang];
-  return [pick(intro), s.visit, s.who, s.food, s.staff, s.price, s.close].filter(Boolean).join(sep).trim();
-}
-
-function shuffle(src) {
+const shuffle = (src) => {
   const arr = [...src];
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr;
+};
+const fill = (s, map) => s.replace(/\{(\w+)\}/g, (_, k) => map[k] ?? "");
+// 韓国語の助詞（이/가・은/는・을/를）を、直前の語の最後の文字にパッチムがあるかで選ぶ
+const JOSA = { "이가": ["이", "가"], "은는": ["은", "는"], "을를": ["을", "를"] };
+function koJosa(s) {
+  return s.replace(/(.)\{(이가|은는|을를)\}/g, (_, ch, k) => {
+    const c = ch.charCodeAt(0);
+    const has = c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 !== 0 : false;
+    return ch + JOSA[k][has ? 0 : 1];
+  });
 }
+
+function buildReview(lang, a) {
+  const D = L[lang], S = D.say;
+  const r = Number(a.rating || 4);
+  const name = STORE.name[lang];
+  const itemNames = (a.ate || []).map((k) => ITEMS[k][lang]);
+  const favName = a.fav ? ITEMS[a.fav][lang] : null;
+  const goods = shuffle(a.good || []).slice(0, 3);
+
+  const head = [fill(pick(S.intro[r]), { n: name })];
+  const context = shuffle([a.visit && pick(S.visit[a.visit]), a.who && pick(S.who[a.who])].filter(Boolean));
+  const food = [];
+  if (itemNames.length) food.push(fill(pick(S.ate), { list: D.join(itemNames.slice(0, 6)) }));
+  if (favName) food.push(fill(pick(S.fav[r >= 4 ? "hi" : r === 3 ? "mid" : "lo"]), { fav: favName }));
+  const good = goods.map((g) => pick(S.good[g]));
+  const rest = shuffle([a.staff && pick(S.staff[a.staff]), a.price && pick(S.price[a.price])].filter(Boolean));
+  const comment = (a.comment || "").trim();
+  const tail = a.again ? [pick(S.again[a.again])] : [];
+
+  // 段落を2つに分けて、並びも少し変える（毎回同じ形にならないように）
+  const p1 = [...head, ...context, ...(Math.random() < 0.5 ? [...food, ...good] : [...good, ...food])];
+  const p2 = [...rest, ...(comment ? [comment] : []), ...tail];
+  const text = [p1.join(D.sep), p2.join(D.sep)].filter(Boolean).join("\n\n");
+  return lang === "ko" ? koJosa(text) : text;
+}
+
+/* ===================== 画面 ===================== */
+const accent = STORE.color;
+const app = document.getElementById("app");
+const alpha = (hex, a) => hex + a;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 function detectLang() {
   const q = new URLSearchParams(location.search).get("lang");
-  if (q && UI[q]) return q;
+  if (q && L[q]) return q;
   const nav = (navigator.language || "ja").toLowerCase();
   if (nav.startsWith("ja")) return "ja";
   if (nav.startsWith("zh")) return "zh";
@@ -338,144 +572,183 @@ function detectLang() {
   return "en";
 }
 
-/* ===================== 状態 ===================== */
-const accent = STORE.color;
-const app = document.getElementById("app");
-let state = { lang: detectLang(), step: "start", qIndex: 0, parts: {}, labels: [], review: "", shuffled: [], tapped: null, copied: false };
+let state = {
+  lang: detectLang(),
+  step: "start",
+  i: 0, answers: {}, order: {}, review: "", copied: false,
+};
+const D = () => L[state.lang];
+const setState = (p) => { Object.assign(state, p); render(); };
 
-function setState(patch) { Object.assign(state, patch); render(); }
-function alpha(hex, a) { return hex + a; }
-const t = () => UI[state.lang];
-const qs = () => QUESTIONS[state.lang];
+function isSkipped(step) {
+  return step.type === "fav" && (state.answers.ate || []).length < 2;
+}
+function visibleSteps() { return STEPS.filter((s) => !isSkipped(s)); }
+
+function langButtons() {
+  return Object.keys(L).map((code) => {
+    const on = code === state.lang;
+    return `<button class="lang ${on ? "is-on" : ""}" data-lang="${code}" style="${on ? `background:${accent};border-color:${accent}` : ""}">${L[code].label}</button>`;
+  }).join("");
+}
+function bindLang() {
+  document.querySelectorAll(".lang").forEach((b) => { b.onclick = () => setState({ lang: b.dataset.lang }); });
+}
 
 function renderStart() {
-  const langsHtml = LANGS.map((l) => {
-    const on = l.code === state.lang;
-    return `<button class="lang ${on ? "is-on" : ""}" data-lang="${l.code}" style="${on ? `background:${accent};border-color:${accent}` : ""}">${l.label}</button>`;
-  }).join("");
+  const u = D().ui;
   app.innerHTML = `
     <div class="fadeUp wrap-narrow center">
-      <div class="langs" role="group" aria-label="Language">${langsHtml}</div>
-      <div class="logo-lg" style="background:${accent};box-shadow:0 12px 32px ${alpha(accent,'40')}">${STORE.emoji}</div>
-      <div class="eyebrow">${t().eyebrow}</div>
+      <div class="langs" role="group" aria-label="Language">${langButtons()}</div>
+      <div class="logo-lg" style="background:${accent};box-shadow:0 12px 32px ${alpha(accent, "40")}">${STORE.emoji}</div>
+      <div class="eyebrow">${u.eyebrow}</div>
       <div class="store-name-lg">${STORE.name[state.lang]}</div>
-      <div class="lead1">${t().thanks}</div>
-      <div class="lead2">${t().lead}</div>
-      <div class="feats">
-        <div class="feat"><div class="lb">${t().tap}</div></div>
-        <div class="feat"><div class="lb">${t().count(qs().length)}</div></div>
-        <div class="feat"><div class="lb">${t().time}</div></div>
-      </div>
-      <button class="btn-primary" id="startBtn" style="background:${accent};box-shadow:0 10px 28px ${alpha(accent,'50')}">${t().start}</button>
+      <div class="lead1">${u.thanks}</div>
+      <div class="lead2" style="margin-bottom:16px">${u.lead}</div>
+      <div class="lead2">${u.count(STEPS.length)}</div>
+      <button class="btn-primary" id="startBtn" style="background:${accent};box-shadow:0 10px 28px ${alpha(accent, "50")}">${u.start}</button>
     </div>`;
-  document.querySelectorAll(".lang").forEach((b) => {
-    b.onclick = () => setState({ lang: b.dataset.lang });
-  });
-  document.getElementById("startBtn").onclick = () => setState({ step: "q", shuffled: shuffle(qs()[0].options) });
+  bindLang();
+  document.getElementById("startBtn").onclick = () => setState({ step: "q", i: 0, answers: {}, order: {} });
+}
+
+function optionList(step) {
+  const d = D();
+  if (step.type === "fav") return state.answers.ate.map((k) => ({ key: k, label: ITEMS[k][state.lang] }));
+  if (step.id === "ate") return step.keys.map((k) => ({ key: k, label: ITEMS[k][state.lang] }));
+  if (step.id === "rating") return step.keys.map((k) => ({ key: k, label: "★".repeat(Number(k)) + "☆".repeat(5 - Number(k)) + "　" + d.opts.rating[k] }));
+  return step.keys.map((k) => ({ key: k, label: d.opts[step.id][k] }));
+}
+function orderedOptions(step) {
+  if (!state.order[step.id]) {
+    const keys = optionList(step).map((o) => o.key);
+    state.order[step.id] = step.noShuffle || step.type === "multi" ? keys : shuffle(keys);
+  }
+  const all = optionList(step);
+  return state.order[step.id].map((k) => all.find((o) => o.key === k)).filter(Boolean);
+}
+
+function go(delta) {
+  const steps = visibleSteps();
+  const cur = steps.indexOf(STEPS[state.i]);
+  const next = cur + delta;
+  if (next < 0) return setState({ step: "start" });
+  if (next >= steps.length) {
+    return setState({ step: "done", review: buildReview(state.lang, state.answers), copied: false });
+  }
+  setState({ i: STEPS.indexOf(steps[next]) });
 }
 
 function renderQuestion() {
-  const i = state.qIndex;
-  const q = qs()[i];
-  const total = qs().length;
-  const dots = "●".repeat(i + 1) + "○".repeat(total - i - 1);
-  const optsHtml = state.shuffled.map((opt, idx) => {
-    const isTapped = state.tapped === opt.label;
-    const bg = isTapped ? accent : "#fff";
-    const col = isTapped ? "#fff" : "#2A1F17";
-    const bd = isTapped ? accent : "#E8DCCB";
-    const shadow = isTapped ? `0 8px 24px ${alpha(accent,'45')}` : "0 2px 10px rgb(120 80 40 / 8%)";
-    return `<button class="opt ${isTapped ? 'pop' : ''}" data-idx="${idx}" style="background:${bg};color:${col};border-color:${bd};box-shadow:${shadow}">${opt.label}</button>`;
-  }).join("");
-
-  app.innerHTML = `
-    <div class="wrap-q" style="margin-top:12px">
+  const d = D(), u = d.ui;
+  const step = STEPS[state.i];
+  const steps = visibleSteps();
+  const n = steps.indexOf(step) + 1, total = steps.length;
+  const header = `
+      <button class="back" id="backBtn">${u.back}</button>
       <div class="q-head">
         <div class="logo-sm" style="background:${accent}">${STORE.emoji}</div>
-        <div>
-          <div class="eyebrow">${t().eyebrow}</div>
-          <div class="sn">${STORE.name[state.lang]}</div>
-        </div>
+        <div><div class="eyebrow">${u.eyebrow}</div><div class="sn">${STORE.name[state.lang]}</div></div>
       </div>
       <div style="margin-bottom:28px">
-        <div class="progress-row">
-          <span class="num">${t().qnum(i + 1, total)}</span>
-          <span class="dots" style="color:${accent}">${dots}</span>
-        </div>
-        <div class="bar-bg"><div class="bar-fg" style="background:${accent};width:${((i + 1) / total) * 100}%"></div></div>
+        <div class="progress-row"><span class="num">${u.qnum(n, total)}</span></div>
+        <div class="bar-bg"><div class="bar-fg" style="background:${accent};width:${(n / total) * 100}%"></div></div>
       </div>
-      <div class="q-text slideIn">${q.text}</div>
-      <div class="opts">${optsHtml}</div>
-    </div>`;
+      <div class="q-text slideIn">${d.q[step.id]}</div>`;
 
-  document.querySelectorAll(".opt").forEach((btn) => {
-    btn.onclick = () => handleTap(state.shuffled[Number(btn.dataset.idx)]);
-  });
-}
+  let body = "";
+  if (step.type === "single" || step.type === "fav") {
+    body = `<div class="opts">${orderedOptions(step).map((o) => {
+      const on = state.answers[step.id] === o.key;
+      return `<button class="opt" data-key="${o.key}" style="${on ? `background:${accent};color:#fff;border-color:${accent}` : ""}">${o.label}</button>`;
+    }).join("")}</div>`;
+  } else if (step.type === "multi") {
+    const sel = state.answers[step.id] || [];
+    body = `<div class="q-sub">${u.multi}</div>
+      <div class="chips">${orderedOptions(step).map((o) => {
+        const on = sel.includes(o.key);
+        return `<button class="chip ${on ? "is-on" : ""}" data-key="${o.key}" aria-pressed="${on}" style="${on ? `background:${accent};border-color:${accent}` : ""}">${o.label}</button>`;
+      }).join("")}</div>
+      <button class="btn-next" id="nextBtn" style="background:${accent}" ${step.required && !sel.length ? "disabled" : ""}>${u.next}</button>
+      ${step.required ? "" : `<button class="btn-skip" id="skipBtn">${u.skip}</button>`}`;
+  } else if (step.type === "text") {
+    body = `<div class="q-sub">${d.commentSub}</div>
+      <textarea class="free" id="free" placeholder="${esc(u.commentPh)}">${esc(state.answers.comment || "")}</textarea>
+      <button class="btn-next" id="nextBtn" style="background:${accent}">${u.next}</button>`;
+  }
 
-async function handleTap(opt) {
-  if (state.tapped) return;
-  state.tapped = opt.label;
-  render();
-  await new Promise((r) => setTimeout(r, 280));
+  app.innerHTML = `<div class="wrap-q" style="margin-top:12px">${header}${body}</div>`;
+  document.getElementById("backBtn").onclick = () => go(-1);
 
-  const newParts = { ...state.parts };
-  Object.entries(opt.parts).forEach(([k, v]) => { newParts[k] = v; });
-  const newLabels = [...state.labels, opt.label];
-
-  if (state.qIndex < qs().length - 1) {
-    const nextIdx = state.qIndex + 1;
-    setState({ parts: newParts, labels: newLabels, tapped: null, qIndex: nextIdx, shuffled: shuffle(qs()[nextIdx].options) });
-  } else {
-    setState({ parts: newParts, labels: newLabels, tapped: null, review: buildReview(state.lang, newParts), step: "done" });
+  if (step.type === "single" || step.type === "fav") {
+    document.querySelectorAll(".opt").forEach((b) => {
+      b.onclick = () => {
+        state.answers[step.id] = b.dataset.key;
+        b.classList.add("pop");
+        b.style.cssText = `background:${accent};color:#fff;border-color:${accent}`;
+        setTimeout(() => go(1), 250);
+      };
+    });
+  } else if (step.type === "multi") {
+    document.querySelectorAll(".chip").forEach((b) => {
+      b.onclick = () => {
+        const sel = new Set(state.answers[step.id] || []);
+        sel.has(b.dataset.key) ? sel.delete(b.dataset.key) : sel.add(b.dataset.key);
+        state.answers[step.id] = [...sel];
+        if (step.id === "ate") { delete state.answers.fav; delete state.order.fav; }
+        render();
+      };
+    });
+    document.getElementById("nextBtn").onclick = () => go(1);
+    const skip = document.getElementById("skipBtn");
+    if (skip) skip.onclick = () => { state.answers[step.id] = []; go(1); };
+  } else if (step.type === "text") {
+    const free = document.getElementById("free");
+    free.oninput = () => { state.answers.comment = free.value; };
+    document.getElementById("nextBtn").onclick = () => go(1);
   }
 }
 
 function renderDone() {
-  const tagsHtml = state.labels.map((l) =>
-    `<span class="tag" style="background:${alpha(accent,'15')};color:${accent}">${l}</span>`
-  ).join("");
+  const u = D().ui;
   const copyBg = state.copied ? "#4CAF50" : accent;
-  const copyShadow = state.copied ? "0 10px 28px #4CAF5050" : `0 10px 28px ${alpha(accent,'50')}`;
-
   app.innerHTML = `
     <div class="fadeUp wrap-q" style="margin-top:12px">
-      <div class="center" style="margin-bottom:24px">
+      <div class="center" style="margin-bottom:20px">
         <div class="done-check" style="color:${accent}">✓</div>
-        <div class="done-title">${t().doneTitle}</div>
-        <div class="done-sub">${t().doneSub}</div>
+        <div class="done-title">${u.doneTitle}</div>
+        <div class="done-sub">${u.doneSub}</div>
       </div>
-      <div class="tags">${tagsHtml}</div>
-      <div class="review-box" id="reviewBox">${state.review}</div>
-      <div class="edit-note">${t().note}</div>
-      <button class="btn-primary" id="copyBtn" style="background:${copyBg};box-shadow:${copyShadow};padding:24px 0;font-size:19px;margin-bottom:10px;transition:background .25s">${state.copied ? t().copied : t().copy}</button>
-      <div class="how-box" style="background:${alpha(accent,'10')};color:${accent}">${t().how}</div>
-      <button class="btn-reset" id="resetBtn">${t().reset}</button>
+      <textarea class="review-box" id="reviewBox" aria-label="${esc(u.doneTitle)}">${esc(state.review)}</textarea>
+      <button class="btn-sub" id="regenBtn">${u.regen}</button>
+      <div class="edit-note">${u.note}</div>
+      <button class="btn-primary" id="copyBtn" style="background:${copyBg};padding:22px 0;font-size:19px;margin-bottom:10px">${state.copied ? u.copied : u.copy}</button>
+      <div class="how-box" style="background:${alpha(accent, "10")};color:${accent}">${u.how}</div>
+      <button class="btn-reset" id="resetBtn">${u.reset}</button>
     </div>`;
 
+  const box = document.getElementById("reviewBox");
+  box.oninput = () => { state.review = box.value; };
+  document.getElementById("regenBtn").onclick = () => setState({ review: buildReview(state.lang, state.answers), copied: false });
   document.getElementById("copyBtn").onclick = () => {
-    const text = state.review;
-    const open = () => window.open(STORE.reviewUrl, "_blank");
+    const text = box.value;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).catch(() => {});
     } else {
-      const ta = document.createElement("textarea");
-      ta.value = text; document.body.appendChild(ta); ta.select();
+      box.select();
       try { document.execCommand("copy"); } catch (e) {}
-      document.body.removeChild(ta);
     }
-    setState({ copied: true });
-    setTimeout(open, 400);
+    setState({ copied: true, review: text });
+    setTimeout(() => window.open(STORE.reviewUrl, "_blank"), 400);
   };
-  document.getElementById("resetBtn").onclick = () =>
-    setState({ step: "start", qIndex: 0, parts: {}, labels: [], review: "", tapped: null, copied: false });
+  document.getElementById("resetBtn").onclick = () => setState({ step: "start", i: 0, answers: {}, order: {}, review: "", copied: false });
 }
 
 function render() {
   document.documentElement.lang = state.lang === "zh" ? "zh-CN" : state.lang;
   if (state.step === "start") renderStart();
   else if (state.step === "q") renderQuestion();
-  else if (state.step === "done") renderDone();
+  else renderDone();
 }
 
 render();
